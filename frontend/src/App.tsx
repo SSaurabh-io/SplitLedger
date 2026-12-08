@@ -13,6 +13,11 @@ import {
 
 const CATEGORIES = ['FOOD', 'TRAVEL', 'STAY', 'UTILITIES', 'SHOPPING', 'GENERAL'] as const
 
+function formatUserId(raw: string): string {
+  const base = raw.includes('@') ? raw.split('@')[0] : raw
+  return `@${base}`
+}
+
 function initialTheme(): 'light' | 'dark' {
   const saved = localStorage.getItem('splitledger_theme')
   if (saved === 'light' || saved === 'dark') return saved
@@ -246,7 +251,7 @@ export default function App() {
               {authMode === 'register' && (
                 <div className="field"><label>Full name</label><input value={authName} onChange={(e) => setAuthName(e.target.value)} placeholder="Suman Saurabh" required /></div>
               )}
-              <div className="field"><label>Email</label><input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@example.com" required /></div>
+              <div className="field"><label>{authMode === 'register' ? 'Create your User ID' : 'User ID'}</label><input type="text" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="saurabh_01" required /></div>
               <div className="field">
                 <label>Password</label>
                 <div className="password-wrap">
@@ -314,7 +319,7 @@ export default function App() {
           </div>
         </form>
         <div className="sidebar-footer">
-          <div><div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{user.name}</div><div className="muted small">{user.email}</div></div>
+          <div><div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{user.name}</div><div className="muted small mono">{formatUserId(user.email)}</div></div>
           <form className="row" onSubmit={(e) => { e.preventDefault(); void runAction(async () => { const u = await authApi.updateUpi(upiDraft.trim()); setUser(u); setNotice('UPI ID updated.'); if (activeGroupId) await loadDashboard(activeGroupId) }) }}>
             <input value={upiDraft} onChange={(e) => setUpiDraft(e.target.value)} placeholder="yourname@upi" />
             <button type="submit" className="btn btn-sm">Save</button>
@@ -416,7 +421,7 @@ export default function App() {
                     <div key={m.userId} className="member-item row-between">
                       <div>
                         <div className="row" style={{ gap: 6 }}><strong>{m.name}</strong><span className="badge badge-neutral">{m.role}</span></div>
-                        <div className="muted small">{m.email}{m.upiId ? ` · ${m.upiId}` : ''}</div>
+                        <div className="muted small mono">{formatUserId(m.email)}{m.upiId ? ` · ${m.upiId}` : ''}</div>
                       </div>
                       <div className="row">
                         <span className={`mono ${m.netBalancePaise > 0 ? 'positive' : m.netBalancePaise < 0 ? 'negative' : 'muted'}`}>{m.netBalancePaise > 0 ? `+${formatInr(m.netBalancePaise)}` : formatInr(m.netBalancePaise)}</span>
@@ -429,7 +434,7 @@ export default function App() {
                 </div>
                 {dashboard.myRole === 'ADMIN' && (
                   <form className="row" onSubmit={(e) => { e.preventDefault(); if (!activeGroupId || !memberEmail.trim()) return; void runAction(async () => { await ledgerApi.addMember(activeGroupId, memberEmail.trim()); setMemberEmail(''); await refreshGroups(activeGroupId); setNotice('Member added.') }) }}>
-                    <input type="email" value={memberEmail} onChange={(e) => setMemberEmail(e.target.value)} placeholder="Add registered user by email" />
+                    <input type="text" value={memberEmail} onChange={(e) => setMemberEmail(e.target.value)} placeholder="Add member by User ID or UPI ID" />
                     <button type="submit" className="btn btn-sm">Add Member</button>
                   </form>
                 )}

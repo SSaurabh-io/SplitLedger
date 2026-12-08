@@ -3,7 +3,6 @@ package com.splitledger.identity;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -49,16 +48,17 @@ public class AuthController {
             @Valid @RequestBody RegisterRequest req,
             HttpServletRequest request,
             HttpServletResponse response) {
-        String email = req.email().trim().toLowerCase();
-        if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered. Please sign in.");
+        String userId = UpiValidator.normalizeUserId(req.email());
+        if (userRepository.existsByEmailIgnoreCase(userId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "User ID is already taken. Please choose another or sign in.");
         }
-        User user = new User(req.name().trim(), email, passwordEncoder.encode(req.password()));
-        if (req.upiId() != null && !req.upiId().isBlank()) {
-            user.setUpiId(req.upiId().trim());
+        String validUpi = UpiValidator.validateUpiOrNull(req.upiId());
+        User user = new User(req.name().trim(), userId, passwordEncoder.encode(req.password()));
+        if (validUpi != null) {
+            user.setUpiId(validUpi);
         }
         User saved = userRepository.save(user);
-        authenticateSession(email, req.password(), request, response);
+        authenticateSession(userId, req.password(), request, response);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved));
     }
 
@@ -67,11 +67,11 @@ public class AuthController {
             @Valid @RequestBody LoginRequest req,
             HttpServletRequest request,
             HttpServletResponse response) {
-        String email = req.email().trim().toLowerCase();
+        String email = UpiValidator.normalizeUserId(req.email());
         try {
             authenticateSession(email, req.password(), request, response);
         } catch (BadCredentialsException ex) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid User ID or password.");
         }
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found."));
@@ -97,8 +97,7 @@ public class AuthController {
             @Valid @RequestBody UpdateUpiRequest req,
             Authentication authentication) {
         User user = requireUser(authentication);
-        String cleaned = req.upiId() == null ? null : req.upiId().trim();
-        user.setUpiId((cleaned == null || cleaned.isBlank()) ? null : cleaned);
+        user.setUpiId(UpiValidator.validateUpiOrNull(req.upiId()));
         return toDto(userRepository.save(user));
     }
 
@@ -127,12 +126,12 @@ public class AuthController {
 
     public record RegisterRequest(
             @NotBlank @Size(max = 120) String name,
-            @NotBlank @Email @Size(max = 255) String email,
+            @NotBlank @Size(min = 3, max = 80) String email,
             @NotBlank @Size(min = 8, max = 72) String password,
             @Size(max = 120) String upiId) {}
 
     public record LoginRequest(
-            @NotBlank @Email String email,
+            @NotBlank @Size(min = 3, max = 80) String email,
             @NotBlank String password) {}
 
     public record UpdateUpiRequest(@Size(max = 120) String upiId) {}
