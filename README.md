@@ -1,5 +1,8 @@
 # SplitLedger
 
+**Live Demo:** https://split-ledger-psi.vercel.app  
+**Backend Health:** https://splitledger-api-fg2x.onrender.com/api/v1/health
+
 **Double-Entry Group Expense & Debt Settlement Engine** built with Java 21, Spring Boot 3.5, PostgreSQL 16, Flyway, and React/TypeScript.
 
 ## Key Engineering Highlights

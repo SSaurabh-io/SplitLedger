@@ -125,7 +125,7 @@ input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color:
 }
 
 /* Human-crafted fintech polish */
-.mono { font-variant-numeric: tabular-nums; }
+.mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .auth-layout {
   min-height: 100vh;
