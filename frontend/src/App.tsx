@@ -73,9 +73,16 @@ export default function App() {
   }
 
   async function refreshGroups(selectId?: number) {
+    const knownId = selectId ?? activeGroupId
+    if (knownId) {
+      const [list] = await Promise.all([ledgerApi.listGroups(), loadDashboard(knownId)])
+      setGroups(list)
+      setActiveGroupId(knownId)
+      return
+    }
     const list = await ledgerApi.listGroups()
     setGroups(list)
-    const target = selectId ?? activeGroupId ?? list[0]?.id ?? null
+    const target = list[0]?.id ?? null
     setActiveGroupId(target)
     if (target) await loadDashboard(target)
     else setDashboard(null)

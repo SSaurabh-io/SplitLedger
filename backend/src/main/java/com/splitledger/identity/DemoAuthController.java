@@ -6,7 +6,7 @@ import com.splitledger.ledger.LedgerDtos.GroupSummary;
 import com.splitledger.ledger.LedgerDtos.SplitShareInput;
 import com.splitledger.ledger.LedgerService;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletResponse;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -42,8 +42,10 @@ public class DemoAuthController {
         this.ledgerService = ledgerService;
     }
 
+    private final HttpSessionSecurityContextRepository contextRepository = new HttpSessionSecurityContextRepository();
+
     @PostMapping("/demo")
-    public DemoUserResponse demoLogin(HttpServletRequest request) {
+    public DemoUserResponse demoLogin(HttpServletRequest request, HttpServletResponse response) {
         User aarav = ensureUser("Aarav Mehta", "demo@splitledger.app", "aarav.mehta@okaxis");
         User meera = ensureUser("Meera Nair", "meera@demo.splitledger.app", "meera.nair@okicici");
         User rohan = ensureUser("Rohan Kapoor", "rohan@demo.splitledger.app", "rohan.kapoor@ybl");
@@ -87,8 +89,7 @@ public class DemoAuthController {
         SecurityContext ctx = SecurityContextHolder.createEmptyContext();
         ctx.setAuthentication(auth);
         SecurityContextHolder.setContext(ctx);
-        HttpSession session = request.getSession(true);
-        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, ctx);
+        contextRepository.saveContext(ctx, request, response);
 
         return new DemoUserResponse(aarav.getId(), aarav.getName(), aarav.getEmail(), aarav.getUpiId());
     }

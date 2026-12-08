@@ -96,6 +96,11 @@ export type SplitInput = {
   percentage?: number
 }
 
+function readCookie(name: string): string | null {
+  const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'))
+  return match ? decodeURIComponent(match[1]) : null
+}
+
 async function getCsrf(): Promise<{ headerName: string; token: string }> {
   const res = await fetch(`${API_BASE}/api/v1/auth/csrf`, { credentials: 'include' })
   if (!res.ok) throw new Error('Unable to fetch CSRF token')
@@ -116,8 +121,13 @@ export async function api<T>(
     headers.set('Idempotency-Key', options.idempotencyKey)
   }
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    const csrf = await getCsrf()
-    headers.set(csrf.headerName, csrf.token)
+    const cookieToken = readCookie('XSRF-TOKEN')
+    if (cookieToken) {
+      headers.set('X-XSRF-TOKEN', cookieToken)
+    } else {
+      const csrf = await getCsrf()
+      headers.set(csrf.headerName, csrf.token)
+    }
   }
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
