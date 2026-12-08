@@ -204,16 +204,16 @@ export default function App() {
             <div className="brand-mark"><span className="brand-dot" />SplitLedger</div>
             <h1 className="auth-headline">Shared expenses, reconciled to the paise.</h1>
             <p className="auth-sub">
-              An immutable double-entry ledger for trips, flats, and shared accounts — built with integer paise arithmetic, min-cash-flow debt simplification, and scannable UPI settlement links.
+              Split trips, flat rent, and group bills without spreadsheet guesswork. Every rupee stays balanced, debts simplify automatically, and settling takes one UPI scan.
             </p>
             <div className="spec-list">
-              <div className="spec-row"><span className="muted">Accounting model</span><strong>Double-entry zero-sum</strong></div>
-              <div className="spec-row"><span className="muted">Precision</span><strong className="mono">64-bit integer paise</strong></div>
-              <div className="spec-row"><span className="muted">Settlement</span><strong>Heap min-transfers + UPI QR</strong></div>
-              <div className="spec-row"><span className="muted">Mutation safety</span><strong>Idempotency-Key + Reversals</strong></div>
+              <div className="spec-row"><span className="muted">Flexible splits</span><strong>Equal, exact, or percentage</strong></div>
+              <div className="spec-row"><span className="muted">Fewer payments</span><strong>Automatic debt simplification</strong></div>
+              <div className="spec-row"><span className="muted">Fast settlement</span><strong>Scannable UPI QR &amp; deep links</strong></div>
+              <div className="spec-row"><span className="muted">Full transparency</span><strong>Complete history &amp; CSV export</strong></div>
             </div>
           </div>
-          <div className="muted small mono">PostgreSQL 16 · Spring Boot 3.5 · Java 21</div>
+          <div className="muted small">Built for trips, flats, and shared expenses.</div>
         </div>
 
         <div className="auth-panel">
