@@ -148,6 +148,7 @@ export const authApi = {
   logout: () => api<{ message: string }>('/api/v1/auth/logout', { method: 'POST' }),
   updateUpi: (upiId: string) =>
     api<User>('/api/v1/auth/me/upi', { method: 'PATCH', body: JSON.stringify({ upiId }) }),
+  demoLogin: () => api<User>('/api/v1/auth/demo', { method: 'POST' }),
 }
 
 export const ledgerApi = {
@@ -189,6 +190,7 @@ export const ledgerApi = {
   reverseTx: (groupId: number, txId: number) =>
     api<LedgerTx>(`/api/v1/groups/${groupId}/transactions/${txId}/reverse`, { method: 'POST' }),
   csvUrl: (groupId: number) => `${API_BASE}/api/v1/groups/${groupId}/export-csv`,
+  streamUrl: (groupId: number) => `${API_BASE}/api/v1/groups/${groupId}/stream`,
 }
 
 export function formatInr(paise: number): string {

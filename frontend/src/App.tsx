@@ -43,6 +43,7 @@ export default function App() {
   const [memberEmail, setMemberEmail] = useState('')
   const [expandedTxId, setExpandedTxId] = useState<number | null>(null)
   const [qrTransfer, setQrTransfer] = useState<SimplifiedTransfer | null>(null)
+  const [liveSync, setLiveSync] = useState(false)
 
   const [desc, setDesc] = useState('')
   const [amountRupees, setAmountRupees] = useState('')
@@ -89,6 +90,18 @@ export default function App() {
       }
     })()
   }, [])
+
+  useEffect(() => {
+    if (!user || !activeGroupId) {
+      setLiveSync(false)
+      return
+    }
+    const es = new EventSource(ledgerApi.streamUrl(activeGroupId), { withCredentials: true })
+    es.addEventListener('connected', () => setLiveSync(true))
+    es.addEventListener('ledger-update', () => { void refreshGroups(activeGroupId) })
+    es.onerror = () => setLiveSync(false)
+    return () => { es.close(); setLiveSync(false) }
+  }, [user, activeGroupId])
 
   const myBalancePaise = useMemo(() => {
     if (!dashboard || !user) return 0
@@ -247,6 +260,23 @@ export default function App() {
               <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={busy}>
                 {busy ? 'Please wait...' : authMode === 'login' ? 'Sign in' : 'Create account'}
               </button>
+              <button
+                type="button"
+                className="btn"
+                style={{ width: '100%', marginTop: 10 }}
+                disabled={busy}
+                onClick={() => {
+                  void runAction(async () => {
+                    const me = await authApi.demoLogin()
+                    setUser(me)
+                    setUpiDraft(me.upiId ?? '')
+                    await refreshGroups()
+                    setNotice('Signed into isolated Goa Weekend demo workspace.')
+                  })
+                }}
+              >
+                Try Live Demo (Goa Trip)
+              </button>
             </form>
           </div>
         </div>
@@ -307,6 +337,7 @@ export default function App() {
                   <span className="badge badge-neutral">{dashboard.myRole}</span>
                   <span className="badge badge-neutral mono">Ledger v{dashboard.version}</span>
                   <span className={`badge ${dashboard.auditProof.balanced ? 'badge-ok' : 'badge-danger'}`}>{dashboard.auditProof.balanced ? 'ZERO-SUM BALANCED' : 'UNBALANCED'}</span>
+                  {liveSync && <span className="badge badge-ok">LIVE SYNC</span>}
                 </div>
               </div>
               <a className="btn" href={ledgerApi.csvUrl(dashboard.id)} target="_blank" rel="noreferrer">Export CSV</a>
