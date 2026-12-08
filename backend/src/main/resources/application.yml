@@ -1,0 +1,29 @@
+server:
+  port: ${PORT:${SERVER_PORT:8082}}
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        same-site: ${SESSION_COOKIE_SAME_SITE:lax}
+        secure: ${SESSION_COOKIE_SECURE:false}
+        http-only: true
+
+spring:
+  application:
+    name: SplitLedger API
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:splitledger}}
+    username: ${DB_USER:splitledger}
+    password: ${DB_PASSWORD:splitledger_local_pass}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  cors:
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5175}
