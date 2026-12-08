@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import UpiQrModal from './components/UpiQrModal'
 import {
   authApi,
   formatInr,
@@ -41,6 +42,7 @@ export default function App() {
   const [upiDraft, setUpiDraft] = useState('')
   const [memberEmail, setMemberEmail] = useState('')
   const [expandedTxId, setExpandedTxId] = useState<number | null>(null)
+  const [qrTransfer, setQrTransfer] = useState<SimplifiedTransfer | null>(null)
 
   const [desc, setDesc] = useState('')
   const [amountRupees, setAmountRupees] = useState('')
@@ -93,6 +95,38 @@ export default function App() {
     return dashboard.members.find((m) => m.userId === user.id)?.netBalancePaise ?? 0
   }, [dashboard, user])
 
+  const splitPreview = useMemo(() => {
+    const shares: Record<number, number> = {}
+    if (!dashboard) return { shares, status: '', ok: true }
+    const totalPaise = Math.round(Number(amountRupees || '0') * 100)
+    const ids = dashboard.members.filter((m) => selectedMembers[m.userId]).map((m) => m.userId).sort((a, b) => a - b)
+    if (totalPaise <= 0 || ids.length === 0) return { shares, status: 'Enter amount & participants', ok: true }
+    if (splitType === 'EQUAL') {
+      const base = Math.floor(totalPaise / ids.length)
+      const rem = totalPaise % ids.length
+      ids.forEach((uid, i) => { shares[uid] = base + (i < rem ? 1 : 0) })
+      return { shares, status: `Exact split across ${ids.length} · ₹0.00 remainder`, ok: true }
+    }
+    if (splitType === 'EXACT') {
+      let sum = 0
+      ids.forEach((uid) => {
+        const p = Math.round(Number(customValues[uid] || '0') * 100)
+        shares[uid] = Number.isFinite(p) ? p : 0
+        sum += shares[uid]
+      })
+      const diff = totalPaise - sum
+      return { shares, status: diff === 0 ? 'Matches total exactly' : `Remaining: ${formatInr(diff)}`, ok: diff === 0 }
+    }
+    let pctSum = 0
+    ids.forEach((uid) => {
+      const pct = Number(customValues[uid] || '0')
+      pctSum += Number.isFinite(pct) ? pct : 0
+      shares[uid] = Math.round((totalPaise * (Number.isFinite(pct) ? pct : 0)) / 100)
+    })
+    const ok = Math.abs(pctSum - 100) < 0.01
+    return { shares, status: ok ? '100% allocated' : `Allocated: ${pctSum.toFixed(1)}% / 100%`, ok }
+  }, [dashboard, amountRupees, selectedMembers, splitType, customValues])
+
   async function runAction(fn: () => Promise<void>) {
     setError(null)
     setNotice(null)
@@ -123,15 +157,9 @@ export default function App() {
     e.preventDefault()
     if (!dashboard || !activeGroupId) return
     const totalPaise = Math.round(Number(amountRupees) * 100)
-    if (!Number.isFinite(totalPaise) || totalPaise <= 0) {
-      setError('Enter an amount greater than 0.')
-      return
-    }
+    if (!Number.isFinite(totalPaise) || totalPaise <= 0) { setError('Enter an amount greater than 0.'); return }
     const ids = dashboard.members.filter((m) => selectedMembers[m.userId]).map((m) => m.userId)
-    if (ids.length === 0) {
-      setError('Select at least one participant.')
-      return
-    }
+    if (ids.length === 0) { setError('Select at least one participant.'); return }
     const splits: SplitInput[] = ids.map((uid) =>
       splitType === 'EXACT'
         ? { userId: uid, exactPaise: Math.round(Number(customValues[uid] || '0') * 100) }
@@ -170,39 +198,57 @@ export default function App() {
 
   if (!user) {
     return (
-      <div className="auth-shell">
-        <div className="auth-card">
-          <div className="brand-row">
+      <div className="auth-layout">
+        <div className="auth-aside">
+          <div>
             <div className="brand-mark"><span className="brand-dot" />SplitLedger</div>
-            <button type="button" className="btn btn-sm" onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>
-              {theme === 'light' ? 'Dark' : 'Light'}
-            </button>
-          </div>
-          <p className="muted small" style={{ marginTop: 0, marginBottom: 16 }}>Double-entry group expense &amp; debt settlement engine</p>
-          <div className="tabs">
-            <button type="button" className={`tab-btn ${authMode === 'login' ? 'active' : ''}`} onClick={() => { setAuthMode('login'); setError(null) }}>Sign in</button>
-            <button type="button" className={`tab-btn ${authMode === 'register' ? 'active' : ''}`} onClick={() => { setAuthMode('register'); setError(null) }}>Create account</button>
-          </div>
-          {error && <div className="alert alert-error" style={{ marginBottom: 12 }}>{error}</div>}
-          <form onSubmit={handleAuth}>
-            {authMode === 'register' && (
-              <div className="field"><label>Full name</label><input value={authName} onChange={(e) => setAuthName(e.target.value)} placeholder="Suman Saurabh" required /></div>
-            )}
-            <div className="field"><label>Email</label><input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@example.com" required /></div>
-            <div className="field">
-              <label>Password</label>
-              <div className="password-wrap">
-                <input type={showPassword ? 'text' : 'password'} value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder="Minimum 8 characters" minLength={8} required />
-                <button type="button" className="password-toggle" onClick={() => setShowPassword((v) => !v)}>{showPassword ? 'Hide' : 'Show'}</button>
-              </div>
+            <h1 className="auth-headline">Shared expenses, reconciled to the paise.</h1>
+            <p className="auth-sub">
+              An immutable double-entry ledger for trips, flats, and shared accounts — built with integer paise arithmetic, min-cash-flow debt simplification, and scannable UPI settlement links.
+            </p>
+            <div className="spec-list">
+              <div className="spec-row"><span className="muted">Accounting model</span><strong>Double-entry zero-sum</strong></div>
+              <div className="spec-row"><span className="muted">Precision</span><strong className="mono">64-bit integer paise</strong></div>
+              <div className="spec-row"><span className="muted">Settlement</span><strong>Heap min-transfers + UPI QR</strong></div>
+              <div className="spec-row"><span className="muted">Mutation safety</span><strong>Idempotency-Key + Reversals</strong></div>
             </div>
-            {authMode === 'register' && (
-              <div className="field"><label>UPI ID (optional)</label><input value={authUpi} onChange={(e) => setAuthUpi(e.target.value)} placeholder="yourname@okaxis" /></div>
-            )}
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={busy}>
-              {busy ? 'Please wait...' : authMode === 'login' ? 'Sign in' : 'Create account'}
-            </button>
-          </form>
+          </div>
+          <div className="muted small mono">PostgreSQL 16 · Spring Boot 3.5 · Java 21</div>
+        </div>
+
+        <div className="auth-panel">
+          <div className="auth-card">
+            <div className="brand-row">
+              <strong>{authMode === 'login' ? 'Sign in to your ledger' : 'Create your account'}</strong>
+              <button type="button" className="btn btn-sm" onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>
+                {theme === 'light' ? 'Dark' : 'Light'}
+              </button>
+            </div>
+            <div className="tabs">
+              <button type="button" className={`tab-btn ${authMode === 'login' ? 'active' : ''}`} onClick={() => { setAuthMode('login'); setError(null) }}>Sign in</button>
+              <button type="button" className={`tab-btn ${authMode === 'register' ? 'active' : ''}`} onClick={() => { setAuthMode('register'); setError(null) }}>Create account</button>
+            </div>
+            {error && <div className="alert alert-error" style={{ marginBottom: 12 }}>{error}</div>}
+            <form onSubmit={handleAuth}>
+              {authMode === 'register' && (
+                <div className="field"><label>Full name</label><input value={authName} onChange={(e) => setAuthName(e.target.value)} placeholder="Suman Saurabh" required /></div>
+              )}
+              <div className="field"><label>Email</label><input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@example.com" required /></div>
+              <div className="field">
+                <label>Password</label>
+                <div className="password-wrap">
+                  <input type={showPassword ? 'text' : 'password'} value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder="Minimum 8 characters" minLength={8} required />
+                  <button type="button" className="password-toggle" onClick={() => setShowPassword((v) => !v)}>{showPassword ? 'Hide' : 'Show'}</button>
+                </div>
+              </div>
+              {authMode === 'register' && (
+                <div className="field"><label>UPI ID (optional, enables UPI QR)</label><input value={authUpi} onChange={(e) => setAuthUpi(e.target.value)} placeholder="yourname@okaxis" /></div>
+              )}
+              <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={busy}>
+                {busy ? 'Please wait...' : authMode === 'login' ? 'Sign in' : 'Create account'}
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     )
@@ -285,7 +331,7 @@ export default function App() {
                           <div className="mono" style={{ fontWeight: 700 }}>{formatInr(t.amountPaise)}</div>
                         </div>
                         <div className="row" style={{ marginTop: 10 }}>
-                          {t.upiDeepLink && <a className="btn btn-sm" href={t.upiDeepLink}>Pay via UPI</a>}
+                          {t.upiDeepLink && <button type="button" className="btn btn-sm" onClick={() => setQrTransfer(t)}>Show UPI QR</button>}
                           <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => handleSettle(t)}>Record Settlement</button>
                         </div>
                       </div>
@@ -312,9 +358,19 @@ export default function App() {
                       <div key={m.userId} className="split-row">
                         <input type="checkbox" checked={Boolean(selectedMembers[m.userId])} onChange={(e) => setSelectedMembers((p) => ({ ...p, [m.userId]: e.target.checked }))} />
                         <span>{m.name}</span>
-                        {splitType !== 'EQUAL' ? <input type="number" step="0.01" placeholder={splitType === 'EXACT' ? 'INR' : '%'} disabled={!selectedMembers[m.userId]} value={customValues[m.userId] ?? ''} onChange={(e) => setCustomValues((p) => ({ ...p, [m.userId]: e.target.value }))} /> : <span className="muted small">Auto</span>}
+                        {splitType !== 'EQUAL' ? (
+                          <input type="number" step="0.01" placeholder={splitType === 'EXACT' ? 'INR' : '%'} disabled={!selectedMembers[m.userId]} value={customValues[m.userId] ?? ''} onChange={(e) => setCustomValues((p) => ({ ...p, [m.userId]: e.target.value }))} />
+                        ) : (
+                          <span className="mono small muted" style={{ textAlign: 'right' }}>
+                            {selectedMembers[m.userId] && splitPreview.shares[m.userId] !== undefined ? formatInr(splitPreview.shares[m.userId]) : '--'}
+                          </span>
+                        )}
                       </div>
                     ))}
+                  </div>
+                  <div className="split-preview-bar">
+                    <span className="muted">Split check</span>
+                    <span className={`mono ${splitPreview.ok ? 'positive' : 'negative'}`}>{splitPreview.status}</span>
                   </div>
                   <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={busy}>Record Expense</button>
                 </form>
@@ -414,6 +470,13 @@ export default function App() {
           </>
         )}
       </main>
+
+      <UpiQrModal
+        transfer={qrTransfer}
+        onClose={() => setQrTransfer(null)}
+        onMarkSettled={handleSettle}
+        busy={busy}
+      />
     </div>
   )
 }
