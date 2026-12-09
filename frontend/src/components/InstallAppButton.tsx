@@ -5,8 +5,12 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
+type InstallWindow = Window & { __slInstallPrompt?: BeforeInstallPromptEvent | null }
+
 export function InstallAppButton({ size = 'sm' }: { size?: 'sm' | 'md' }) {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(
+    () => (window as InstallWindow).__slInstallPrompt ?? null,
+  )
   const [isInstalled, setIsInstalled] = useState(false)
   const [platform, setPlatform] = useState<'ios' | 'android' | 'desktop'>('desktop')
   const [showHint, setShowHint] = useState(false)
@@ -29,19 +33,30 @@ export function InstallAppButton({ size = 'sm' }: { size?: 'sm' | 'md' }) {
       setPlatform('desktop')
     }
 
+    const syncPrompt = () => {
+      const captured = (window as InstallWindow).__slInstallPrompt ?? null
+      if (captured) setDeferredPrompt(captured)
+    }
+    syncPrompt()
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault()
-      setDeferredPrompt(e as BeforeInstallPromptEvent)
+      const evt = e as BeforeInstallPromptEvent
+      ;(window as InstallWindow).__slInstallPrompt = evt
+      setDeferredPrompt(evt)
     }
     const onInstalled = () => {
       setIsInstalled(true)
+      ;(window as InstallWindow).__slInstallPrompt = null
       setDeferredPrompt(null)
       setShowHint(false)
     }
 
+    window.addEventListener('sl-install-ready', syncPrompt)
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
     window.addEventListener('appinstalled', onInstalled)
     return () => {
+      window.removeEventListener('sl-install-ready', syncPrompt)
       window.removeEventListener('beforeinstallprompt', onBeforeInstall)
       window.removeEventListener('appinstalled', onInstalled)
     }
@@ -52,12 +67,14 @@ export function InstallAppButton({ size = 'sm' }: { size?: 'sm' | 'md' }) {
   }
 
   async function handleInstall() {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt()
-      const choice = await deferredPrompt.userChoice
+    const promptEvent = deferredPrompt ?? (window as InstallWindow).__slInstallPrompt ?? null
+    if (promptEvent) {
+      await promptEvent.prompt()
+      const choice = await promptEvent.userChoice
       if (choice.outcome === 'accepted') {
         setIsInstalled(true)
       }
+      ;(window as InstallWindow).__slInstallPrompt = null
       setDeferredPrompt(null)
       return
     }
