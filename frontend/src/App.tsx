@@ -227,7 +227,7 @@ export default function App() {
       <div className="auth-layout">
         <div className="auth-aside">
           <div>
-            <div className="brand-mark"><span className="brand-dot" />SplitLedger</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '24px' }}><div className="brand-mark" style={{ marginBottom: 0 }}><span className="brand-dot" />SplitLedger</div><InstallAppButton size="sm" /></div>
             <h1 className="auth-headline">Shared expenses, reconciled to the paise.</h1>
             <p className="auth-sub">
               Split trips, flat rent, and group bills without spreadsheet guesswork. Every rupee stays balanced, debts simplify automatically, and settling takes one UPI scan.
@@ -246,9 +246,9 @@ export default function App() {
           <div className="auth-card">
             <div className="brand-row">
               <strong>{authMode === 'login' ? 'Sign in to your ledger' : 'Create your account'}</strong>
-              <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}><InstallAppButton /><button type="button" className="btn btn-sm" onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>
+              <button type="button" className="btn btn-sm" onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>
                 {theme === 'light' ? 'Dark' : 'Light'}
-              </button></div>
+              </button>
             </div>
             <div className="tabs">
               <button type="button" className={`tab-btn ${authMode === 'login' ? 'active' : ''}`} onClick={() => { setAuthMode('login'); setError(null) }}>Sign in</button>
@@ -302,7 +302,7 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand-row" style={{ marginBottom: 0 }}>
           <div className="brand-mark"><span className="brand-dot" />SplitLedger</div>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}><InstallAppButton /><button type="button" className="btn btn-sm" onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>{theme === 'light' ? 'Dark' : 'Light'}</button></div>
+          <button type="button" className="btn btn-sm" onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>{theme === 'light' ? 'Dark' : 'Light'}</button>
         </div>
         <div>
           <div className="sidebar-section-title">Your Groups</div>
@@ -353,7 +353,7 @@ export default function App() {
                   {liveSync && <span className="badge badge-ok">LIVE SYNC</span>}
                 </div>
               </div>
-              <a className="btn" href={ledgerApi.csvUrl(dashboard.id)} target="_blank" rel="noreferrer">Export CSV</a>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}><InstallAppButton size="md" /><a className="btn" href={ledgerApi.csvUrl(dashboard.id)} target="_blank" rel="noreferrer">Export CSV</a></div>
             </div>
 
             <div className="kpi-grid">
