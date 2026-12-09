@@ -1,3 +1,4 @@
+import { InstallAppButton } from './components/InstallAppButton'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import UpiQrModal from './components/UpiQrModal'
 import {
@@ -245,9 +246,9 @@ export default function App() {
           <div className="auth-card">
             <div className="brand-row">
               <strong>{authMode === 'login' ? 'Sign in to your ledger' : 'Create your account'}</strong>
-              <button type="button" className="btn btn-sm" onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>
+              <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}><InstallAppButton /><button type="button" className="btn btn-sm" onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>
                 {theme === 'light' ? 'Dark' : 'Light'}
-              </button>
+              </button></div>
             </div>
             <div className="tabs">
               <button type="button" className={`tab-btn ${authMode === 'login' ? 'active' : ''}`} onClick={() => { setAuthMode('login'); setError(null) }}>Sign in</button>
@@ -301,7 +302,7 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand-row" style={{ marginBottom: 0 }}>
           <div className="brand-mark"><span className="brand-dot" />SplitLedger</div>
-          <button type="button" className="btn btn-sm" onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>{theme === 'light' ? 'Dark' : 'Light'}</button>
+          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}><InstallAppButton /><button type="button" className="btn btn-sm" onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>{theme === 'light' ? 'Dark' : 'Light'}</button></div>
         </div>
         <div>
           <div className="sidebar-section-title">Your Groups</div>
