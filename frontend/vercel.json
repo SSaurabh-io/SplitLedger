@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://splitledger-api-fg2x.onrender.com/api/:path*"
+      "destination": "https://splitledger-api-sg.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
