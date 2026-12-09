@@ -8,8 +8,8 @@ interface BeforeInstallPromptEvent extends Event {
 export function InstallAppButton() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [isInstalled, setIsInstalled] = useState(false)
-  const [isIos, setIsIos] = useState(false)
-  const [showIosHint, setShowIosHint] = useState(false)
+  const [platform, setPlatform] = useState<'ios' | 'android' | 'desktop'>('desktop')
+  const [showHint, setShowHint] = useState(false)
 
   useEffect(() => {
     const standalone =
@@ -21,8 +21,13 @@ export function InstallAppButton() {
     }
 
     const ua = window.navigator.userAgent
-    const iosDevice = /iPhone|iPad|iPod/i.test(ua) && !/CriOS|FxiOS/i.test(ua)
-    setIsIos(iosDevice)
+    if (/iPhone|iPad|iPod/i.test(ua)) {
+      setPlatform('ios')
+    } else if (/Android/i.test(ua)) {
+      setPlatform('android')
+    } else {
+      setPlatform('desktop')
+    }
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault()
@@ -31,6 +36,7 @@ export function InstallAppButton() {
     const onInstalled = () => {
       setIsInstalled(true)
       setDeferredPrompt(null)
+      setShowHint(false)
     }
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
@@ -41,7 +47,7 @@ export function InstallAppButton() {
     }
   }, [])
 
-  if (isInstalled || (!deferredPrompt && !isIos)) {
+  if (isInstalled) {
     return null
   }
 
@@ -55,17 +61,22 @@ export function InstallAppButton() {
       setDeferredPrompt(null)
       return
     }
-    if (isIos) {
-      setShowIosHint((v) => !v)
-    }
+    setShowHint((v) => !v)
   }
+
+  const hintText =
+    platform === 'ios'
+      ? 'Tap Share (↑) then Add to Home Screen.'
+      : platform === 'android'
+        ? 'Tap the browser menu (⋮) then Install app or Add to Home screen.'
+        : 'In Safari, click Share → Add to Dock. In Chrome, click the Install icon in the address bar.'
 
   return (
     <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
       <button type="button" className="btn btn-sm" onClick={() => void handleInstall()}>
         Install App
       </button>
-      {showIosHint && (
+      {showHint && (
         <span
           role="status"
           style={{
@@ -73,17 +84,17 @@ export function InstallAppButton() {
             top: 'calc(100% + 6px)',
             right: 0,
             zIndex: 50,
-            width: '220px',
+            width: '235px',
             padding: '8px 10px',
             borderRadius: '8px',
             fontSize: '12px',
-            lineHeight: 1.4,
+            lineHeight: 1.45,
             background: '#0F172A',
             color: '#F8FAFC',
             boxShadow: '0 8px 24px rgba(15, 23, 42, 0.28)',
           }}
         >
-          In Safari, tap <strong>Share</strong> then <strong>Add to Home Screen</strong>.
+          {hintText}
         </span>
       )}
     </span>
